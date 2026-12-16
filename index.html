@@ -6,6 +6,8 @@
 <title>Solar Explorer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🪐%3C/text%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly-basic.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,6 +20,7 @@
   <button data-t="compare">📊 데이터 비교</button>
   <button data-t="calc">🧮 물리량 계산</button>
   <button data-t="kepler">🔬 케플러 법칙</button>
+  <button data-t="view3d">🌐 3D 뷰</button>
   <button data-t="sim">🛠 가상 행성</button>
 </nav>
 <main>
@@ -62,6 +65,18 @@
   </div>
 </section>
 
+<section id="view3d" class="panel">
+  <div class="card" style="padding:8px">
+    <div class="speedbar" id="speedBar3d"></div>
+    <div class="view3d-wrap" id="view3dWrap"><div id="labels3d"></div></div>
+    <div class="speedbar" id="ctrl3d" style="margin-top:8px"></div>
+    <p class="muted" id="date3d" style="text-align:center;margin:4px 0"></p>
+    <p class="muted" style="text-align:center;margin:0">드래그: 회전 · 휠/핀치: 확대 · 행성 클릭: 이동</p>
+  </div>
+  <div class="planet-grid" id="buttons3d"></div>
+  <div class="card" id="info3d"></div>
+</section>
+
 <section id="sim" class="panel">
   <div class="card">
     <div class="row">
@@ -77,5 +92,6 @@
 </main>
 
 <script src="script.js"></script>
+<script src="solar3d.js"></script>
 </body>
 </html>

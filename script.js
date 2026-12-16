@@ -30,6 +30,7 @@ document.querySelectorAll('#tabs button').forEach(btn=>{
     document.getElementById(btn.dataset.t).classList.add('active');
     if(btn.dataset.t==='compare') drawCompare();
     if(btn.dataset.t==='kepler') drawKepler();
+    if(btn.dataset.t==='view3d' && window.Solar3D) Solar3D.start();
   };
 });
 

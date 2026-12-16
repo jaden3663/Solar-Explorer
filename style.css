@@ -66,3 +66,8 @@ th:first-child,td:first-child{text-align:left}
 .oort-inner-line{fill:none;stroke:#b49cff;opacity:.5;pointer-events:none}
 .oort-overlay-label{position:absolute;left:50%;transform:translateX(-50%);
   color:var(--muted);font-size:.8rem;pointer-events:none;white-space:nowrap;text-align:center}
+
+.view3d-wrap{position:relative;width:100%;height:min(68vh,560px);border-radius:10px;overflow:hidden;background:#05070f}
+.view3d-wrap canvas{display:block;width:100%;height:100%}
+#labels3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.label3d{position:absolute;transform:translate(-50%,-170%);font-size:.75rem;color:#cfd6ff;white-space:nowrap;text-shadow:0 0 4px #000}
