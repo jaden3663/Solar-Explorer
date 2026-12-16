@@ -1,7 +1,7 @@
 // 3D 태양계 뷰 (Three.js r128 + OrbitControls). script.js의 행성 데이터·시간·배속을 공유한다.
 window.Solar3D = (function(){
   let inited=false, renderer, scene, camera, controls, wrap, labelsBox, group, sunMesh;
-  let objs=[], mode='compressed', showOrbits=true, showLabels=true;
+  let stars, modeBtn, objs=[], mode='compressed', showOrbits=true, showLabels=true;
   let focusIdx=null, focusFrames=0, desiredDist=100, resetPos=null, lastVirt=null, down=null;
   const ORIGIN = ()=> new THREE.Vector3(0,0,0);
   const U = d => mode==='real' ? d*8 : 8*Math.sqrt(d);          // AU → 화면 단위
@@ -62,7 +62,7 @@ window.Solar3D = (function(){
     renderer.setPixelRatio(Math.min(devicePixelRatio,2));
     wrap.insertBefore(renderer.domElement, labelsBox);
     scene=new THREE.Scene(); scene.background=new THREE.Color(0x05070f);
-    camera=new THREE.PerspectiveCamera(50,1,0.1,8000);
+    camera=new THREE.PerspectiveCamera(50,1,0.1,1e7);
     controls=new THREE.OrbitControls(camera,renderer.domElement);
     controls.enableDamping=true; controls.dampingFactor=0.08; controls.minDistance=1; controls.maxDistance=3000;
     scene.add(new THREE.AmbientLight(0x404868,0.9));
@@ -71,7 +71,7 @@ window.Solar3D = (function(){
     const sp=[]; for(let i=0;i<1800;i++){const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1),r=3000;
       sp.push(r*Math.sin(b)*Math.cos(a),r*Math.cos(b),r*Math.sin(b)*Math.sin(a));}
     const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-    scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.3,sizeAttenuation:false})));
+    stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.3,sizeAttenuation:false})); scene.add(stars);
     new ResizeObserver(resize).observe(wrap);
     // 클릭(드래그와 구분)
     const el=renderer.domElement;
@@ -111,6 +111,11 @@ window.Solar3D = (function(){
       objs.push({p,mesh,line,lb});
     });
     belt(2.1,3.3,1800,0x8b93b8); belt(30,50,2500,0x9fd8e8); // 소행성대, 카이퍼 벨트
+    if(mode==='real'){ // 오르트 구름: 실제 거리 비율일 때만 (2,000~100,000 AU 구면 껍질)
+      const ob=belts[2];
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(U(ob.outerAU),48,24),new THREE.MeshBasicMaterial({color:0xb49cff,transparent:true,opacity:0.06,side:THREE.BackSide,depthWrite:false})));
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(U(ob.innerAU),32,16),new THREE.MeshBasicMaterial({color:0xb49cff,wireframe:true,transparent:true,opacity:0.12})));
+    }
     buildButtons();
   }
 
@@ -126,7 +131,7 @@ window.Solar3D = (function(){
     speedOptions.forEach((o,i)=>{
       const b=document.createElement('button'); b.textContent=o.l; b.className=o.v===speedDaysPerSec?'active':'';
       b.onclick=()=>{ speedDaysPerSec=o.v;
-        document.querySelectorAll('#speedBar button,#speedBar3d button').forEach((x,k)=>x.classList.toggle('active',k%speedOptions.length===i)); };
+        document.querySelectorAll('#speedBar3d button').forEach((x,k)=>x.classList.toggle('active',k===i)); };
       sb.appendChild(b);
     });
     const c=$('ctrl3d');
@@ -134,14 +139,35 @@ window.Solar3D = (function(){
     add('🔭 전체보기',()=>resetView());
     add('궤도선',b=>{showOrbits=!showOrbits;b.classList.toggle('active',showOrbits);objs.forEach(o=>o.line.visible=showOrbits);},true);
     add('이름표',b=>{showLabels=!showLabels;b.classList.toggle('active',showLabels);objs.forEach(o=>o.lb.style.display=showLabels?'':'none');},true);
-    add('거리: 압축',b=>{mode=mode==='real'?'compressed':'real';b.textContent=mode==='real'?'거리: 실제 비율':'거리: 압축';build();resetView();},false);
+    modeBtn=add('거리: 압축',()=>{setMode(mode==='real'?'compressed':'real');resetView();});
+  }
+
+  function setMode(m){
+    mode=m; modeBtn.textContent=m==='real'?'거리: 실제 비율':'거리: 압축';
+    controls.maxDistance=m==='real'?5e6:3000; build();
+  }
+  function mark(k){ document.querySelectorAll('#buttons3d button').forEach(b=>b.classList.toggle('active',b.dataset.k===k)); }
+
+  function region(key){
+    const bl=belts.find(b=>b.key===key);
+    if(key==='oort' && mode!=='real') setMode('real');
+    focusIdx=null; focusFrames=150;
+    desiredDist=U(bl.outerAU)*(key==='oort'?2.6:2.4);
+    resetPos=new THREE.Vector3(0,desiredDist*0.55,desiredDist*0.83);
+    mark(key);
+    $('info3d').innerHTML=`<div class="datagrid">
+      <div><div class="label">영역</div><div class="value">${bl.name}</div></div>
+      <div><div class="label">안쪽 경계</div><div class="value">약 ${fmt(bl.innerAU,1)} AU</div></div>
+      <div><div class="label">바깥쪽 경계</div><div class="value">약 ${fmt(bl.outerAU,0)} AU</div></div></div>`+
+      (key==='oort'?'<p class="muted">실제 거리 비율로 표시 중이에요 — 태양계 전체(해왕성 궤도까지)는 중심의 점 하나에 불과해요.</p>':'');
   }
 
   function buildButtons(){
     const w=$('buttons3d'); w.innerHTML='';
-    const mk=(txt,idx,cls)=>{const b=document.createElement('button');b.className='planet-btn'+(cls||'');b.textContent=txt;b.onclick=()=>select(idx);w.appendChild(b);};
+    const mk=(txt,idx,cls)=>{const b=document.createElement('button');b.className='planet-btn'+(cls||'');b.dataset.k=String(idx);b.textContent=txt;b.onclick=()=>select(idx);w.appendChild(b);};
     mk('☀️ 태양',-1);
     getBodies().forEach((p,i)=>mk((p.isVirtual?'🧪 ':'')+p.name,i,p.isVirtual?' virtual':''));
+    belts.forEach(bl=>{const b=document.createElement('button');b.className='belt-btn';b.dataset.k=bl.key;b.textContent=bl.icon+' '+bl.name;b.onclick=()=>region(bl.key);w.appendChild(b);});
   }
 
   function resetView(instant){
@@ -149,17 +175,16 @@ window.Solar3D = (function(){
     desiredDist = mode==='real' ? 420 : 110;
     resetPos=new THREE.Vector3(0,desiredDist*0.55,desiredDist*0.83);
     if(instant){ controls.target.set(0,0,0); camera.position.copy(resetPos); focusFrames=0; }
-    document.querySelectorAll('#buttons3d .planet-btn').forEach(b=>b.classList.remove('active'));
+    mark(null);
     $('info3d').innerHTML='';
   }
 
   function select(idx){
     focusIdx=idx; focusFrames=120; resetPos=null;
     desiredDist = idx<0 ? SUN_R()*5 : Math.max(PR(getBodies()[idx].radius)*7,3);
-    document.querySelectorAll('#buttons3d .planet-btn').forEach((b,k)=>b.classList.toggle('active',k===idx+1));
+    mark(String(idx));
     if(idx<0){ $('info3d').innerHTML='<p class="muted" style="margin:0">태양 — 태양계 질량의 99.8%를 차지하는 중심 별이에요. (반지름 약 696,000 km)</p>'; return; }
-    showExplore(getBodies()[idx]);
-    $('info3d').innerHTML=$('exploreCard').innerHTML;
+    $('info3d').innerHTML=planetInfoHTML(getBodies()[idx]);
   }
 
   function pick(e){
@@ -172,7 +197,7 @@ window.Solar3D = (function(){
 
   function tick(){
     requestAnimationFrame(tick);
-    if(!$('view3d').classList.contains('active')) return;
+    if(!$('explore').classList.contains('active')) return;
     if(virtualPlanet!==lastVirt){ build(); }
     const now=daysSinceJ2000()+simDays;
     objs.forEach(o=>{
@@ -194,6 +219,7 @@ window.Solar3D = (function(){
       }
     }
     controls.update();
+    stars.position.copy(camera.position);
     renderer.render(scene,camera);
     // 이름표(화면 좌표로 투영)
     const w=wrap.clientWidth,h=wrap.clientHeight;
@@ -208,3 +234,4 @@ window.Solar3D = (function(){
 
   return { start(){ if(!inited) inited=init(); if(inited) resize(); } };
 })();
+window.addEventListener('load',()=>window.Solar3D.start());

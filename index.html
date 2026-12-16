@@ -20,22 +20,9 @@
   <button data-t="compare">📊 데이터 비교</button>
   <button data-t="calc">🧮 물리량 계산</button>
   <button data-t="kepler">🔬 케플러 법칙</button>
-  <button data-t="view3d">🌐 3D 뷰</button>
   <button data-t="sim">🛠 가상 행성</button>
 </nav>
 <main>
-
-<section id="explore" class="panel active">
-  <div class="card" style="text-align:center;padding:8px">
-    <div class="speedbar" id="speedBar"></div>
-    <div id="systemDiagram"></div>
-    <div class="zoombar"><button onclick="resetZoom()">🔭 전체보기</button></div>
-    <p class="muted" id="diagramNote">거리 비율은 실제 AU 기준 축척 (행성 크기는 보기 쉽게 과장됨) · 아래 버튼을 누르면 해당 행성으로 확대</p>
-  </div>
-  <div class="planet-grid" id="explorePlanets"></div>
-  <div class="belt-grid" id="beltButtons"></div>
-  <div class="card" id="exploreCard"></div>
-</section>
 
 <section id="compare" class="panel">
   <div class="card">
@@ -65,13 +52,13 @@
   </div>
 </section>
 
-<section id="view3d" class="panel">
+<section id="explore" class="panel active">
   <div class="card" style="padding:8px">
     <div class="speedbar" id="speedBar3d"></div>
     <div class="view3d-wrap" id="view3dWrap"><div id="labels3d"></div></div>
     <div class="speedbar" id="ctrl3d" style="margin-top:8px"></div>
     <p class="muted" id="date3d" style="text-align:center;margin:4px 0"></p>
-    <p class="muted" style="text-align:center;margin:0">드래그: 회전 · 휠/핀치: 확대 · 행성 클릭: 이동</p>
+    <p class="muted" style="text-align:center;margin:0">드래그: 회전 · 휠/핀치: 확대 · 행성 클릭 또는 아래 버튼: 이동</p>
   </div>
   <div class="planet-grid" id="buttons3d"></div>
   <div class="card" id="info3d"></div>
